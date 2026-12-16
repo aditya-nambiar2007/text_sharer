@@ -1,0 +1,1272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat Box Template</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --surface: #f4f5f7;
+        --border: #e2e4e9;
+        --text: #111827;
+        --muted: #6b7280;
+        --bubble-in: #eef0f4;
+        --bubble-out: #2629e9;
+        --bubble-out-text: #ffffff;
+      }
+
+      [data-theme="dark"] {
+        --bg: #0f1117;
+        --surface: #181b24;
+        --border: #2a2f3d;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --bubble-in: #232836;
+        --bubble-out: #3b82f6;
+        --bubble-out-text: #ffffff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      .msg {
+        border: 1px solid var(--border);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .msg:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      }
+
+      .msg .name {
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 5px;
+        opacity: 0.8;
+      }
+
+      body {
+        margin: 0;
+        height: 100vh;
+        background: var(--surface);
+        color: var(--text);
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+
+      .chat-box {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .chat-header {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .chat-title-btn {
+        background: none;
+        border: none;
+        padding: 0;
+        color: inherit;
+        font: inherit;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+
+      .status-dot.connected {
+        background: #22c55e;
+      }
+
+      .toggle-btn {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .conn-overlay {
+        display: none;
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 30;
+      }
+
+      .conn-overlay.open {
+        display: flex;
+      }
+
+      .conn-panel {
+        width: 100%;
+        max-width: 340px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      }
+
+      .conn-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 600;
+        font-size: 15px;
+      }
+
+      .close-btn {
+        background: none;
+        border: none;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      .conn-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .url-row {
+        display: flex;
+        gap: 6px;
+      }
+
+      .conn-field input {
+        flex: 1;
+        min-width: 0;
+        padding: 9px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-family: inherit;
+        font-size: 13px;
+        outline: none;
+      }
+
+      .copy-btn {
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .conn-tabs {
+        display: flex;
+        gap: 4px;
+        background: var(--surface);
+        padding: 4px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+      }
+
+      .conn-tab {
+        flex: 1;
+        padding: 8px 4px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .conn-tab.active {
+        background: var(--bg);
+        color: var(--text);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+      }
+
+      .conn-tab-panel {
+        display: none;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .conn-tab-panel.active {
+        display: flex;
+      }
+
+      .qr-share-box {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #ffffff;
+      }
+
+      .qr-share-box canvas,
+      .qr-share-box img {
+        display: block;
+        width: 156px;
+        height: 156px;
+        image-rendering: pixelated;
+      }
+
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .footer button {
+        border: none;
+        padding: 4px 8px;
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+      }
+
+      .clients-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 220px;
+        overflow-y: auto;
+      }
+
+      .client-item {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+
+      .client-name {
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .client-id {
+        color: var(--muted);
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+      }
+
+      .clients-empty {
+        color: var(--muted);
+        font-size: 12px;
+        text-align: center;
+        padding: 12px;
+      }
+
+      .conn-status {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .conn-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .conn-actions button {
+        flex: 1;
+        padding: 9px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .btn-connect {
+        background: var(--bubble-out);
+        color: var(--bubble-out-text);
+        border-color: transparent !important;
+      }
+
+      .btn-disconnect {
+        background: var(--surface);
+        color: var(--text);
+      }
+
+      .btn-start-server {
+        background: #16a34a;
+        color: #ffffff;
+        border-color: transparent !important;
+      }
+
+      .btn-stop-server {
+        background: var(--surface);
+        color: var(--text);
+      }
+
+      .server-status {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .chat-messages {
+        flex: 1;
+        padding: 16px;
+        background: var(--surface);
+        color: var(--text);
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .msg {
+        max-width: 78%;
+        padding: 10px 14px;
+        border-radius: 14px;
+        font-size: 14px;
+        line-height: 1.4;
+        background: var(--bubble-in);
+        color: var(--text);
+      }
+
+      .chat-input {
+        padding: 12px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .dropup-wrap {
+        position: relative;
+      }
+
+      .dropup-btn {
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .dropup-menu {
+        display: none;
+        position: absolute;
+        bottom: calc(100% + 6px);
+        left: 0;
+        min-width: 160px;
+        max-height: 200px;
+        overflow-y: auto;
+        padding: 6px 8px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+        flex-direction: column;
+        gap: 4px;
+        z-index: 20;
+      }
+
+      .dropup-menu.open {
+        display: flex;
+      }
+
+      .dropup-menu label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 6px;
+        border-radius: 6px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .dropup-menu label:hover {
+        background: var(--surface);
+      }
+
+      .chat-input textarea {
+        flex: 1;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-family: inherit;
+        resize: none;
+        outline: none;
+      }
+
+      .chat-input button[type="submit"] {
+        padding: 10px 14px;
+        border: none;
+        border-radius: 10px;
+        background: var(--bubble-out);
+        color: var(--bubble-out-text);
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="chat-box" data-theme="light">
+      <div class="chat-header">
+        <button
+          class="chat-title-btn"
+          id="chatTitleBtn"
+          type="button"
+          title="Connection settings"
+        >
+          <span class="status-dot" id="statusDot"></span>
+          <span>CHAT</span>
+        </button>
+        <button class="toggle-btn" id="themeToggle" type="button">
+          Dark mode
+        </button>
+      </div>
+
+      <div class="conn-overlay" id="connOverlay">
+        <div class="conn-panel" role="dialog" aria-label="Connection options">
+          <div class="conn-panel-header">
+            <span>Connection</span>
+            <button
+              class="close-btn"
+              id="closeConnBtn"
+              type="button"
+              aria-label="Close"
+            >
+              ×
+            </button>
+          </div>
+          <div class="conn-tabs" role="tablist" aria-label="Connection options">
+            <button
+              class="conn-tab active"
+              id="tabBtnConnection"
+              data-tab="connection"
+              type="button"
+              role="tab"
+              aria-controls="tabConnection"
+              aria-selected="true"
+            >
+              Connection
+            </button>
+            <button
+              class="conn-tab"
+              id="tabBtnQr"
+              data-tab="qr"
+              type="button"
+              role="tab"
+              aria-controls="tabQr"
+              aria-selected="false"
+            >
+              QR Code
+            </button>
+            <button
+              class="conn-tab"
+              id="tabBtnClients"
+              data-tab="clients"
+              type="button"
+              role="tab"
+              aria-controls="tabClients"
+              aria-selected="false"
+            >
+              Clients
+            </button>
+          </div>
+
+          <div class="conn-tab-panel active" id="tabConnection" role="tabpanel">
+            <label class="conn-field">
+              WebSocket URL
+              <input
+                type="text"
+                id="wsUrlInput"
+                value=""
+                placeholder="ws://192.168.x.x:8080"
+              />
+            </label>
+            <label class="conn-field">
+              Display Name
+              <input type="text" id="nameInput" placeholder="Enter your name" />
+            </label>
+            <div class="conn-status" id="connStatus">Status: Disconnected</div>
+            <div class="conn-actions">
+              <button class="btn-connect" id="connectBtn" type="button">
+                Connect
+              </button>
+              <button class="btn-disconnect" id="disconnectBtn" type="button">
+                Disconnect
+              </button>
+            </div>
+          </div>
+
+          <div class="conn-tab-panel" id="tabQr" role="tabpanel">
+            <div class="server-status" id="serverStatus">Server: Stopped</div>
+            <div class="conn-actions">
+              <button
+                class="btn-start-server"
+                id="startServerBtn"
+                type="button"
+              >
+                Start Server
+              </button>
+              <button
+                class="btn-stop-server"
+                id="stopServerBtn"
+                type="button"
+                disabled=""
+              >
+                Stop Server
+              </button>
+            </div>
+            <div class="qr-share-box">
+              <div id="shareQrCode" aria-label="WebSocket server QR code"></div>
+            </div>
+            <label class="conn-field">
+              WebSocket server URL
+              <div class="url-row">
+                <input type="text" id="shareQrUrl" readonly="" />
+                <button class="copy-btn" id="copyQrUrlBtn" type="button">
+                  Copy
+                </button>
+              </div>
+            </label>
+          </div>
+
+          <div class="conn-tab-panel" id="tabClients" role="tabpanel">
+            <div class="conn-status" id="clientsCount">Clients (0)</div>
+            <div
+              class="clients-list"
+              id="connectedClientsList"
+              aria-live="polite"
+            >
+              <div class="clients-empty">No clients connected</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="messages"></div>
+
+      <form class="chat-input" id="chatForm">
+        <div class="dropup-wrap">
+          <button
+            class="dropup-btn"
+            id="sendersBtn"
+            type="button"
+            aria-expanded="false"
+          >
+            To: All ▴
+          </button>
+          <div class="dropup-menu" id="sendersMenu">
+            <span style="color: var(--muted); font-size: 12px; padding: 4px 6px"
+              >All clients</span
+            >
+          </div>
+        </div>
+        <textarea
+          id="msgInput"
+          rows="1"
+          placeholder="Type a message..."
+          autocomplete="off"
+        ></textarea>
+        <button type="submit" id="sendMsg">Send</button>
+      </form>
+    </div>
+
+    <script src="./qrcode.min.js"></script>
+    <script>
+      const { Command } = window.__TAURI__.shell;
+
+      const startServerBtn = document.getElementById("startServerBtn");
+      const stopServerBtn = document.getElementById("stopServerBtn");
+      const serverStatus = document.getElementById("serverStatus");
+
+      let serverCommand = null;
+      let serverChild = null;
+      let serverStarting = false;
+      let serverOutputBuffer = "";
+      let localConnectionStarted = false;
+
+      function setServerStatus(message, running = false) {
+        serverStatus.textContent = `Server: ${message}`;
+        startServerBtn.disabled = running || serverStarting;
+        stopServerBtn.disabled = !running;
+      }
+
+      async function startServer() {
+        if (serverChild || serverStarting) return;
+
+        serverStarting = true;
+        serverOutputBuffer = "";
+        localConnectionStarted = false;
+        setServerStatus("Starting...");
+
+        try {
+          // This string must match tauri.conf.json -> bundle.externalBin,
+          // without the target-triple suffix. Example: "binaries/index".
+          serverCommand = Command.sidecar("binaries/index");
+          serverCommand.stdout.on("data", (line) => {
+            const output = String(line);
+            const normalizedOutput = output.toLowerCase();
+            const combinedOutput = `${serverOutputBuffer}${normalizedOutput}`;
+            console.log("[server]", output.trim());
+
+            if (
+              normalizedOutput.includes(
+                "do you want to accept connection from",
+              )
+            ) {
+              const accepted = window.confirm(output.trim());
+              serverChild?.write(accepted ? "y\n" : "n\n");
+            }
+            if (
+              !localConnectionStarted &&
+              combinedOutput.includes("websocket server started ")
+            ) {
+              localConnectionStarted = true;
+              connect("ws://127.0.0.1:8080", 30);
+            }
+            serverOutputBuffer = combinedOutput.slice(-40);
+          });
+
+          serverCommand.stderr.on("data", (line) => {
+            console.error("[server]", line);
+          });
+
+          serverCommand.on("close", (data) => {
+            console.log("[server] exited", data);
+            serverChild = null;
+            serverCommand = null;
+            serverStarting = false;
+            localConnectionStarted = false;
+            setServerStatus(
+              data?.code == null ? "Stopped" : `Stopped (exit ${data.code})`,
+            );
+          });
+
+          serverCommand.on("error", (error) => {
+            console.error("[server] process error:", error);
+            serverChild = null;
+            serverCommand = null;
+            serverStarting = false;
+            localConnectionStarted = false;
+            setServerStatus(`Process error: ${error?.message ?? error}`);
+          });
+
+          serverChild = await serverCommand.spawn();
+          serverStarting = false;
+          setServerStatus(
+            `Running (PID ${serverChild.pid ?? "unknown"})`,
+            true,
+          );
+        } catch (error) {
+          console.error("Unable to start sidecar:", error);
+          serverChild = null;
+          serverCommand = null;
+          serverStarting = false;
+          localConnectionStarted = false;
+          setServerStatus(`Failed to start: ${error?.message ?? error}`);
+          alert(`Could not start the server.\n\n${error?.message ?? error}`);
+        }
+      }
+
+      async function stopServer() {
+        if (!serverChild) return;
+
+        try {
+          await serverChild.kill();
+          serverChild = null;
+          serverCommand = null;
+          serverStarting = false;
+          localConnectionStarted = false;
+          setServerStatus("Stopped");
+        } catch (error) {
+          console.error("Unable to stop server:", error);
+          setServerStatus(`Stop failed: ${error?.message ?? error}`, true);
+        }
+      }
+
+      startServerBtn.addEventListener("click", startServer);
+      stopServerBtn.addEventListener("click", stopServer);
+    </script>
+    <script>
+      const box = document.querySelector(".chat-box");
+      const toggle = document.getElementById("themeToggle");
+      const form = document.getElementById("chatForm");
+      const input = document.getElementById("msgInput");
+      const messages = document.getElementById("messages");
+      const sendersBtn = document.getElementById("sendersBtn");
+      const sendersMenu = document.getElementById("sendersMenu");
+      const invoke = window.__TAURI__?.core?.invoke;
+      if (!invoke)
+        console.warn(
+          "Tauri invoke API is unavailable; database features are disabled.",
+        );
+
+      const chatTitleBtn = document.getElementById("chatTitleBtn");
+      const connOverlay = document.getElementById("connOverlay");
+      const closeConnBtn = document.getElementById("closeConnBtn");
+      const wsUrlInput = document.getElementById("wsUrlInput");
+      const nameInput = document.getElementById("nameInput");
+      const connStatus = document.getElementById("connStatus");
+      const statusDot = document.getElementById("statusDot");
+      const connectBtn = document.getElementById("connectBtn");
+      const disconnectBtn = document.getElementById("disconnectBtn");
+      const tabButtons = document.querySelectorAll(".conn-tab");
+      const tabPanels = {
+        connection: document.getElementById("tabConnection"),
+        qr: document.getElementById("tabQr"),
+        clients: document.getElementById("tabClients"),
+      };
+      const shareQrCode = document.getElementById("shareQrCode");
+      const shareQrUrl = document.getElementById("shareQrUrl");
+      const copyQrUrlBtn = document.getElementById("copyQrUrlBtn");
+      const clientsCount = document.getElementById("clientsCount");
+      const connectedClientsList = document.getElementById(
+        "connectedClientsList",
+      );
+
+      let name = localStorage.getItem("name") || "";
+      nameInput.value = name;
+
+      // 2. Listen for shares while the app is already open
+      window.addEventListener("share-text", (data) => {
+        input.value = data.text;
+        if (ws?.readyState !== WebSocket.OPEN) {
+          alert("No Connection Made!");
+          return;
+        }
+        if (clientList.length < 2) {
+          alert("Remember to select valid devices!");
+          return;
+        }
+        const val = confirm(
+          "Do you want to Share the text :\n" +
+            data.text +
+            "\nTo: " +
+            clientList.map((d) => d.name).concat(", "),
+        );
+        if (val) document.getElementById("sendMsg").click();
+      });
+
+      let id = null;
+      let clientList = [];
+      let ws = null;
+      let shareQrCodeGenerator = null;
+
+      let delete_list = new Set();
+
+      function setStatus(text, connected = false) {
+        connStatus.textContent = `Status: ${text}`;
+        statusDot.classList.toggle("connected", connected);
+      }
+
+      function renderShareQr(url) {
+        shareQrUrl.value = url;
+        const options = {
+          text: url,
+          width: 156,
+          height: 156,
+          colorDark: "#111827",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M,
+        };
+        if (shareQrCodeGenerator) {
+          shareQrCodeGenerator.makeCode(url);
+        } else {
+          shareQrCodeGenerator = new QRCode(shareQrCode, options);
+        }
+      }
+
+      function switchConnTab(tabName) {
+        tabButtons.forEach((button) => {
+          const active = button.dataset.tab === tabName;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-selected", String(active));
+        });
+        Object.entries(tabPanels).forEach(([name, panel]) => {
+          panel.classList.toggle("active", name === tabName);
+        });
+      }
+
+      tabButtons.forEach((button) => {
+        button.addEventListener("click", () =>
+          switchConnTab(button.dataset.tab),
+        );
+      });
+
+      wsUrlInput.addEventListener("input", () => {
+        renderShareQr(wsUrlInput.value);
+      });
+      copyQrUrlBtn.addEventListener("click", () => copyText(shareQrUrl.value));
+
+      // Try to discover this computer's private IPv4 address. Browsers may
+      // hide LAN addresses (mDNS/privacy), so ask the native app first.
+      async function discoverPrivateIPv4() {
+        if (invoke) {
+          try {
+            const ip = await invoke("get_local_ipv4");
+            if (ip) return ip;
+          } catch (error) {
+            console.warn(
+              "Unable to fetch LAN IPv4 from the operating system:",
+              error,
+            );
+          }
+        }
+
+        if (!window.RTCPeerConnection) return null;
+        return new Promise((resolve) => {
+          let settled = false;
+          const finish = (value) => {
+            if (settled) return;
+            settled = true;
+            try {
+              pc.close();
+            } catch (_) {}
+            resolve(value);
+          };
+          const pc = new RTCPeerConnection({ iceServers: [] });
+          const timer = setTimeout(() => finish(null), 1800);
+          pc.createDataChannel("ip-discovery");
+          pc.onicecandidate = (event) => {
+            if (!event.candidate) {
+              clearTimeout(timer);
+              return finish(null);
+            }
+            const candidate = event.candidate.candidate || "";
+            const match = candidate.match(
+              /(?:^|\s)(\d{1,3}(?:\.\d{1,3}){3})(?:\s|$)/,
+            );
+            if (
+              match &&
+              /^(10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(match[1])
+            ) {
+              clearTimeout(timer);
+              finish(match[1]);
+            }
+          };
+          pc.createOffer()
+            .then((offer) => pc.setLocalDescription(offer))
+            .catch(() => {
+              clearTimeout(timer);
+              finish(null);
+            });
+        });
+      }
+
+      async function initializeLanAddress() {
+        const existing = wsUrlInput.value.trim();
+        if (
+          existing &&
+          !existing.includes("localhost") &&
+          !existing.includes("127.0.0.1")
+        ) {
+          renderShareQr(existing);
+          return;
+        }
+        const ip = await discoverPrivateIPv4();
+        if (ip) {
+          const url = `ws://${ip}:8080`;
+          wsUrlInput.value = url;
+          renderShareQr(url);
+        } else {
+          wsUrlInput.value = "";
+          renderShareQr("");
+          shareQrUrl.value = "LAN IPv4 not detected — enter it above";
+        }
+      }
+      initializeLanAddress();
+
+      function openOverlay() {
+        connOverlay.classList.add("open");
+        switchConnTab("connection");
+      }
+
+      function closeOverlay() {
+        connOverlay.classList.remove("open");
+      }
+
+      chatTitleBtn.addEventListener("click", openOverlay);
+      closeConnBtn.addEventListener("click", closeOverlay);
+      connOverlay.addEventListener("click", (e) => {
+        if (e.target === connOverlay) closeOverlay();
+      });
+
+      function updateButtonLabel() {
+        const checked = sendersMenu.querySelectorAll("input:checked");
+        if (checked.length === 0) {
+          sendersBtn.textContent = "To: All ▴";
+        } else if (checked.length === 1) {
+          sendersBtn.textContent = `To: ${checked[0].dataset.name} ▴`;
+        } else {
+          sendersBtn.textContent = `To: ${checked.length} ▴`;
+        }
+      }
+
+      function renderSendersMenu(clients) {
+        sendersMenu.innerHTML = "";
+        const others = (clients || []).filter((client) => {
+          const clientId = typeof client === "object" ? client.id : client;
+          return clientId !== id;
+        });
+
+        if (others.length === 0) {
+          sendersMenu.innerHTML =
+            '<span style="color: var(--muted); font-size: 12px; padding: 4px 6px">All clients</span>';
+          updateButtonLabel();
+          return;
+        }
+
+        others.forEach((client) => {
+          const clientId = typeof client === "object" ? client.id : client;
+          const clientName = typeof client === "object" ? client.name : client;
+
+          const label = document.createElement("label");
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.value = clientId;
+          checkbox.dataset.name = clientName;
+          checkbox.addEventListener("change", updateButtonLabel);
+
+          label.append(checkbox, document.createTextNode(clientName));
+          sendersMenu.appendChild(label);
+        });
+
+        updateButtonLabel();
+      }
+
+      function renderConnectedClients(clients) {
+        const connectedClients = clients || [];
+        clientsCount.textContent = `Clients (${connectedClients.length})`;
+        connectedClientsList.replaceChildren();
+
+        if (connectedClients.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "clients-empty";
+          empty.textContent = "No clients connected";
+          connectedClientsList.appendChild(empty);
+          return;
+        }
+
+        connectedClients.forEach((client) => {
+          const clientId = typeof client === "object" ? client.id : client;
+          const clientName =
+            typeof client === "object" ? client.name : "Unnamed client";
+          const row = document.createElement("div");
+          row.className = "client-item";
+
+          const nameElement = document.createElement("span");
+          nameElement.className = "client-name";
+          nameElement.textContent =
+            clientId === id ? `${clientName} (You)` : clientName;
+
+          const idElement = document.createElement("code");
+          idElement.className = "client-id";
+          idElement.textContent = clientId || "ID unavailable";
+
+          row.append(nameElement, idElement);
+          connectedClientsList.appendChild(row);
+        });
+      }
+
+      sendersBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = sendersMenu.classList.toggle("open");
+        sendersBtn.setAttribute("aria-expanded", String(isOpen));
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!sendersMenu.contains(e.target) && e.target !== sendersBtn) {
+          sendersMenu.classList.remove("open");
+          sendersBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          alert("Copied Test Successfully!")
+        } catch (err) {
+          alert("Failed to copy!");
+        }
+      }
+
+      function escapeHtml(text) {
+        return text.replace(/[&<>"']/g, (character) => {
+          const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          };
+          return entities[character];
+        });
+      }
+
+      function renderMessage(message) {
+        const div_name = document.createElement("div");
+        div_name.className = "name";
+        div_name.textContent = message.sender;
+
+        const div_msg = document.createElement("div");
+        div_msg.innerHTML = urlise(escapeHtml(message.message));
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.textContent = "Copy";
+        copyBtn.addEventListener("click", () => copyText(message.message));
+
+        const timestamp = document.createElement("span");
+        const sentAt = new Date(message.sent_at);
+        timestamp.textContent = `${sentAt.toLocaleDateString()} ${sentAt.toLocaleTimeString()}`;
+
+        const del_check = document.createElement("input");
+        del_check.type = "check";
+        del_check.style.color = "red";
+        del_check.name = "delete";
+        del_check.value = message?.id;
+        del_check.oninput = (e) => {
+          if (e.checked) {
+            delete_list.add(message.id);
+          } else {
+            delete_list.delete(message.id);
+          }
+        };
+
+        const footer = document.createElement("div");
+        footer.className = "footer";
+        footer.append(copyBtn, timestamp);
+
+        const div = document.createElement("div");
+        div.className = "msg";
+        div.append(div_name, div_msg, footer);
+        messages.appendChild(div);
+      }
+
+      function reportDatabaseError(error) {
+        console.error("SQLite operation failed:", error);
+        setStatus(`Database error: ${error}`, false);
+      }
+
+      const historyReady = invoke
+        ? invoke("get_messages")
+            .then((history) => {
+              history.forEach(renderMessage);
+              messages.scrollTop = messages.scrollHeight;
+            })
+            .catch(reportDatabaseError)
+        : Promise.resolve();
+
+      function connect(url, retries = 0) {
+        if (
+          ws &&
+          (ws.readyState === WebSocket.OPEN ||
+            ws.readyState === WebSocket.CONNECTING)
+        ) {
+          return;
+        }
+
+        const targetUrl = (url || wsUrlInput.value).trim();
+        if (!targetUrl) {
+          alert(
+            "Enter the server computer's LAN IPv4 URL, for example ws://192.168.1.25:8080.",
+          );
+          return;
+        }
+        name = nameInput.value.trim();
+        localStorage.setItem("name", name);
+
+        setStatus("Connecting...", false);
+        const socket = new WebSocket(targetUrl);
+        ws = socket;
+        let opened = false;
+
+        socket.onopen = () => {
+          opened = true;
+          setStatus("Connected", true);
+          socket.send(JSON.stringify({ event: "init", name }));
+        };
+
+        socket.onerror = () => {
+          if (!opened && retries > 0 && localConnectionStarted) {
+            setStatus("Waiting for local server...", false);
+            if (ws === socket) ws = null;
+            socket.close();
+            setTimeout(() => {
+              if (localConnectionStarted && !ws)
+                connect(targetUrl, retries - 1);
+            }, 250);
+            return;
+          }
+          setStatus("Error", false);
+          alert("An Error Occurred!");
+        };
+
+        socket.onclose = () => {
+          if (ws !== socket) return;
+          ws = null;
+          id = null;
+          clientList = [];
+          renderSendersMenu([]);
+          renderConnectedClients(clientList);
+          setStatus("Disconnected", false);
+        };
+
+        socket.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+
+          if (data.event === "confirm-prompt") {
+            const accept = confirm(
+              `Accept connection from "${data.name}" (${data.ip})?`,
+            );
+            socket.send(
+              JSON.stringify({
+                event: "confirm-response",
+                promptId: data.promptId,
+                accept,
+              }),
+            );
+          }
+
+          if (data.event === "init") {
+            if (data.error) {
+              alert("Error in initialising connection, please try again!");
+            } else {
+              id = data.id;
+              renderConnectedClients(clientList);
+            }
+          }
+
+          if (data.event === "client-list") {
+            clientList = data.clients;
+            renderSendersMenu(clientList);
+            renderConnectedClients(clientList);
+          }
+
+          if (data.event === "message") {
+            historyReady.then(() =>
+              invoke("save_message", {
+                sender: data.from,
+                message: data.message,
+              })
+                .then((savedMessage) => {
+                  renderMessage(savedMessage);
+                  messages.scrollTop = messages.scrollHeight;
+                  input.value = "";
+                })
+                .catch((error) => {
+                  reportDatabaseError(error);
+                  renderMessage({
+                    sender: data.from,
+                    message: data.message,
+                    sent_at: new Date().toISOString(),
+                  });
+                  messages.scrollTop = messages.scrollHeight;
+                }),
+            );
+          }
+        };
+      }
+
+      connectBtn.addEventListener("click", () => {
+        connect(wsUrlInput.value);
+        closeOverlay();
+      });
+
+      disconnectBtn.addEventListener("click", () => {
+        localConnectionStarted = false;
+        if (ws) {
+          ws.close();
+        }
+      });
+
+      toggle.addEventListener("click", () => {
+        const isDark = box.getAttribute("data-theme") === "dark";
+        box.setAttribute("data-theme", isDark ? "light" : "dark");
+        toggle.textContent = isDark ? "Dark mode" : "Light mode";
+      });
+
+      function urlise(str) {
+        return str
+          .replace(/http(|s):(\\|\/){2}\S+/gi, '<a href="$&">$&</a>')
+          .replace(/[^@]+@\w+\.\w{2,6}/gi, '<a href="mailto:$&">$&</a>')
+          .replace(/^\+?[\d\s().-]{7,20}$/gi, '<a href="tel:$&">$&</a>');
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          alert("Connect to a server before sending a message.");
+          return;
+        }
+        if (!text) return;
+
+        const selected = Array.from(
+          sendersMenu.querySelectorAll("input:checked"),
+        ).map((cb) => cb.value);
+
+        ws.send(
+          JSON.stringify({
+            event: "message",
+            message: text,
+            sendTo: selected,
+          }),
+        );
+      });
+    </script>
+  </body>
+</html>

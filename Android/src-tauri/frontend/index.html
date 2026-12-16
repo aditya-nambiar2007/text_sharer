@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat Box Template</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --surface: #f4f5f7;
+        --border: #e2e4e9;
+        --text: #111827;
+        --muted: #6b7280;
+        --bubble-in: #eef0f4;
+        --bubble-out: #2629e9;
+        --bubble-out-text: #ffffff;
+      }
+
+      [data-theme="dark"] {
+        --bg: #0f1117;
+        --surface: #181b24;
+        --border: #2a2f3d;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --bubble-in: #232836;
+        --bubble-out: #3b82f6;
+        --bubble-out-text: #ffffff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        height: 100vh;
+        background: var(--surface);
+        color: var(--text);
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+
+      .chat-box {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .chat-header {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .chat-title-btn {
+        background: none;
+        border: none;
+        padding: 0;
+        color: inherit;
+        font: inherit;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+
+      .status-dot.connected {
+        background: #22c55e;
+      }
+
+      .toggle-btn {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .conn-overlay {
+        display: none;
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 30;
+      }
+
+      .conn-overlay.open {
+        display: flex;
+      }
+
+      .conn-panel {
+        width: 100%;
+        max-width: 340px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      }
+
+      .conn-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 600;
+        font-size: 15px;
+      }
+
+      .close-btn {
+        background: none;
+        border: none;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      .conn-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .url-row {
+        display: flex;
+        gap: 6px;
+      }
+
+      .conn-field input {
+        flex: 1;
+        min-width: 0;
+        padding: 9px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-family: inherit;
+        font-size: 13px;
+        outline: none;
+      }
+
+      .scan-btn {
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .qr-box {
+        display: none;
+        flex-direction: column;
+        gap: 6px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px;
+        background: var(--surface);
+      }
+
+      .qr-box.open {
+        display: flex;
+      }
+
+      .qr-box video {
+        width: 100%;
+        max-height: 190px;
+        object-fit: cover;
+        border-radius: 6px;
+        background: #000;
+      }
+
+      .qr-hint {
+        font-size: 11px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .conn-status {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .conn-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .conn-actions button {
+        flex: 1;
+        padding: 9px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .btn-connect {
+        background: var(--bubble-out);
+        color: var(--bubble-out-text);
+        border-color: transparent !important;
+      }
+
+      .btn-disconnect {
+        background: var(--surface);
+        color: var(--text);
+      }
+
+      .chat-messages {
+        flex: 1;
+        padding: 16px;
+        background: var(--surface);
+        color: var(--text);
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .msg {
+        max-width: 78%;
+        padding: 10px 14px;
+        border-radius: 14px;
+        font-size: 14px;
+        line-height: 1.4;
+        background: var(--bubble-in);
+        color: var(--text);
+      }
+
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .footer button {
+        border: none;
+        padding: 4px 8px;
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+      }
+
+      .chat-input {
+        padding: 12px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .dropup-wrap {
+        position: relative;
+      }
+
+      .dropup-btn {
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .dropup-menu {
+        display: none;
+        position: absolute;
+        bottom: calc(100% + 6px);
+        left: 0;
+        min-width: 160px;
+        max-height: 200px;
+        overflow-y: auto;
+        padding: 6px 8px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+        flex-direction: column;
+        gap: 4px;
+        z-index: 20;
+      }
+
+      .dropup-menu.open {
+        display: flex;
+      }
+
+      .dropup-menu label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 6px;
+        border-radius: 6px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .dropup-menu label:hover {
+        background: var(--surface);
+      }
+
+      .chat-input textarea {
+        flex: 1;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-family: inherit;
+        resize: none;
+        outline: none;
+      }
+
+      .chat-input button[type="submit"] {
+        padding: 10px 14px;
+        border: none;
+        border-radius: 10px;
+        background: var(--bubble-out);
+        color: var(--bubble-out-text);
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="chat-box" data-theme="light">
+      <div class="chat-header">
+        <button
+          class="chat-title-btn"
+          id="chatTitleBtn"
+          type="button"
+          title="Connection settings"
+        >
+          <span class="status-dot" id="statusDot"></span>
+          <span>CHAT</span>
+        </button>
+        <button class="toggle-btn" id="themeToggle" type="button">
+          Dark mode
+        </button>
+      </div>
+
+      <div class="conn-overlay" id="connOverlay">
+        <div class="conn-panel" role="dialog" aria-label="Connection options">
+          <div class="conn-panel-header">
+            <span>Connection</span>
+            <button
+              class="close-btn"
+              id="closeConnBtn"
+              type="button"
+              aria-label="Close"
+            >
+              &times;
+            </button>
+          </div>
+          <label class="conn-field">
+            WebSocket URL
+            <div class="url-row">
+              <input
+                type="text"
+                id="wsUrlInput"
+                value="ws://localhost:8080"
+                placeholder="ws://localhost:8080"
+              />
+              <button class="scan-btn" id="scanQrBtn" type="button">
+                Scan QR
+              </button>
+            </div>
+          </label>
+          <div class="qr-box" id="qrBox">
+            <video id="qrVideo" playsinline muted></video>
+            <div class="qr-hint" id="qrHint">Point camera at a QR code</div>
+          </div>
+          <label class="conn-field">
+            Display Name
+            <input type="text" id="nameInput" placeholder="Enter your name" />
+          </label>
+          <div class="conn-status" id="connStatus">Status: Disconnected</div>
+          <div class="conn-actions">
+            <button class="btn-connect" id="connectBtn" type="button">
+              Connect
+            </button>
+            <button class="btn-disconnect" id="disconnectBtn" type="button">
+              Disconnect
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="messages"></div>
+
+      <form class="chat-input" id="chatForm">
+        <div class="dropup-wrap">
+          <button
+            class="dropup-btn"
+            id="sendersBtn"
+            type="button"
+            aria-expanded="false"
+          >
+            To: All ▴
+          </button>
+          <div class="dropup-menu" id="sendersMenu">
+            <span style="color: var(--muted); font-size: 12px; padding: 4px 6px"
+              >All clients</span
+            >
+          </div>
+        </div>
+        <textarea
+          id="msgInput"
+          rows="1"
+          placeholder="Type a message..."
+          autocomplete="off"
+        ></textarea>
+        <button type="submit" id="sendMsg">Send</button>
+      </form>
+    </div>
+
+    <script>
+      const box = document.querySelector(".chat-box");
+      const toggle = document.getElementById("themeToggle");
+      const form = document.getElementById("chatForm");
+      const input = document.getElementById("msgInput");
+      const messages = document.getElementById("messages");
+      const sendersBtn = document.getElementById("sendersBtn");
+      const sendersMenu = document.getElementById("sendersMenu");
+      const invoke = window.__TAURI__.core.invoke;
+
+      const chatTitleBtn = document.getElementById("chatTitleBtn");
+      const connOverlay = document.getElementById("connOverlay");
+      const closeConnBtn = document.getElementById("closeConnBtn");
+      const wsUrlInput = document.getElementById("wsUrlInput");
+      const nameInput = document.getElementById("nameInput");
+      const connStatus = document.getElementById("connStatus");
+      const statusDot = document.getElementById("statusDot");
+      const connectBtn = document.getElementById("connectBtn");
+      const disconnectBtn = document.getElementById("disconnectBtn");
+
+      const scanQrBtn = document.getElementById("scanQrBtn");
+      const qrBox = document.getElementById("qrBox");
+      const qrVideo = document.getElementById("qrVideo");
+      const qrHint = document.getElementById("qrHint");
+
+      let name = localStorage.getItem("name") || "";
+      nameInput.value = name;
+
+      // 2. Listen for shares while the app is already open
+      window.addEventListener("share-text", (data) => {
+        input.value = data.text;
+        if(ws?.readyState !== WebSocket.OPEN){
+          alert("No Connection Made!")
+          return;
+        }
+        if(clientList.length<2){
+          alert("Remember to select valid devices!")  
+          return;
+        }
+        const val = confirm("Do you want to Share the text :\n"+data.text+"\nTo: "+clientList.map(d=>d.name).concat(', '));
+        if(val)document.getElementById('sendMsg').click();
+      });
+
+      let id = null;
+      let clientList = [];
+      let ws = null;
+      let qrStream = null;
+      let qrRaf = null;
+
+      let delete_list = new Set();
+
+      function setStatus(text, connected = false) {
+        connStatus.textContent = `Status: ${text}`;
+        statusDot.classList.toggle("connected", connected);
+      }
+
+      function stopQrScanner() {
+        if (qrRaf) {
+          cancelAnimationFrame(qrRaf);
+          qrRaf = null;
+        }
+        if (qrStream) {
+          qrStream.getTracks().forEach((track) => track.stop());
+          qrStream = null;
+        }
+        qrVideo.srcObject = null;
+        qrBox.classList.remove("open");
+        scanQrBtn.textContent = "Scan QR";
+      }
+
+      function handleQrPayload(raw) {
+        const value = raw.trim();
+        try {
+          const parsed = JSON.parse(value);
+          if (parsed.url) wsUrlInput.value = parsed.url;
+          if (parsed.name) nameInput.value = parsed.name;
+        } catch {
+          wsUrlInput.value = value;
+        }
+        stopQrScanner();
+      }
+
+      async function startQrScanner() {
+        if (qrStream) {
+          stopQrScanner();
+          return;
+        }
+
+        if (!navigator.mediaDevices?.getUserMedia) {
+          alert("Camera access is not supported in this browser.");
+          return;
+        }
+
+        try {
+          const detector =
+            "BarcodeDetector" in window
+              ? new BarcodeDetector({ formats: ["qr_code"] })
+              : null;
+          if (!detector) {
+            alert("QR scanning is not supported in this browser.");
+            return;
+          }
+
+          qrStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "environment" },
+          });
+          qrVideo.srcObject = qrStream;
+          await qrVideo.play();
+          qrBox.classList.add("open");
+          scanQrBtn.textContent = "Stop";
+          qrHint.textContent = "Point camera at a QR code";
+
+          const scanLoop = async () => {
+            if (!qrStream) return;
+            if (qrVideo.readyState === qrVideo.HAVE_ENOUGH_DATA) {
+              try {
+                const codes = await detector.detect(qrVideo);
+                if (codes.length > 0 && codes[0].rawValue) {
+                  handleQrPayload(codes[0].rawValue);
+                  return;
+                }
+              } catch {}
+            }
+            qrRaf = requestAnimationFrame(scanLoop);
+          };
+
+          qrRaf = requestAnimationFrame(scanLoop);
+        } catch (err) {
+          stopQrScanner();
+          alert("Could not access camera.");
+        }
+      }
+
+      scanQrBtn.addEventListener("click", startQrScanner);
+
+      function openOverlay() {
+        connOverlay.classList.add("open");
+      }
+
+      function closeOverlay() {
+        stopQrScanner();
+        connOverlay.classList.remove("open");
+      }
+
+      chatTitleBtn.addEventListener("click", openOverlay);
+      closeConnBtn.addEventListener("click", closeOverlay);
+      connOverlay.addEventListener("click", (e) => {
+        if (e.target === connOverlay) closeOverlay();
+      });
+
+      function updateButtonLabel() {
+        const checked = sendersMenu.querySelectorAll("input:checked");
+        if (checked.length === 0) {
+          sendersBtn.textContent = "To: All ▴";
+        } else if (checked.length === 1) {
+          sendersBtn.textContent = `To: ${checked[0].dataset.name} ▴`;
+        } else {
+          sendersBtn.textContent = `To: ${checked.length} ▴`;
+        }
+      }
+
+      function renderSendersMenu(clients) {
+        sendersMenu.innerHTML = "";
+        const others = (clients || []).filter((client) => {
+          const clientId = typeof client === "object" ? client.id : client;
+          return clientId !== id;
+        });
+
+        if (others.length === 0) {
+          sendersMenu.innerHTML =
+            '<span style="color: var(--muted); font-size: 12px; padding: 4px 6px">All clients</span>';
+          updateButtonLabel();
+          return;
+        }
+
+        others.forEach((client) => {
+          const clientId = typeof client === "object" ? client.id : client;
+          const clientName = typeof client === "object" ? client.name : client;
+
+          const label = document.createElement("label");
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.value = clientId;
+          checkbox.dataset.name = clientName;
+          checkbox.addEventListener("change", updateButtonLabel);
+
+          label.append(checkbox, document.createTextNode(clientName));
+          sendersMenu.appendChild(label);
+        });
+
+        updateButtonLabel();
+      }
+
+      sendersBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = sendersMenu.classList.toggle("open");
+        sendersBtn.setAttribute("aria-expanded", String(isOpen));
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!sendersMenu.contains(e.target) && e.target !== sendersBtn) {
+          sendersMenu.classList.remove("open");
+          sendersBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          alert("Copied Test Successfully!")
+
+        } catch (err) {
+          alert("Failed to copy!");
+        }
+      }
+
+      function escapeHtml(text) {
+        return text.replace(/[&<>"']/g, (character) => {
+          const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          };
+          return entities[character];
+        });
+      }
+
+      function renderMessage(message) {
+        const div_name = document.createElement("div");
+        div_name.className = "name";
+        div_name.textContent = message.sender;
+
+        const div_msg = document.createElement("div");
+        div_msg.innerHTML = urlise(escapeHtml(message.message));
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.textContent = "Copy";
+        copyBtn.addEventListener("click", () => copyText(message.message));
+
+        const timestamp = document.createElement("span");
+        const sentAt = new Date(message.sent_at);
+        timestamp.textContent = `${sentAt.toLocaleDateString()} ${sentAt.toLocaleTimeString()}`;
+
+        const del_check = document.createElement("input");
+        del_check.type = "check";
+        del_check.style.color = "red";
+        del_check.name = "delete";
+        del_check.value = message?.id;
+        del_check.oninput = (e) => {
+          if (e.checked) {
+            delete_list.add(message.id);
+          } else {
+            delete_list.delete(message.id);
+          }
+        };
+
+        const footer = document.createElement("div");
+        footer.className = "footer";
+        footer.append(copyBtn, timestamp);
+
+        const div = document.createElement("div");
+        div.className = "msg";
+        div.append(div_name, div_msg, footer);
+        messages.appendChild(div);
+      }
+
+      function reportDatabaseError(error) {
+        console.error("SQLite operation failed:", error);
+        setStatus(`Database error: ${error}`, false);
+      }
+
+      const historyReady = invoke("get_messages")
+        .then((history) => {
+          history.forEach(renderMessage);
+          messages.scrollTop = messages.scrollHeight;
+        })
+        .catch(reportDatabaseError);
+
+      function connect(url) {
+        if (
+          ws &&
+          (ws.readyState === WebSocket.OPEN ||
+            ws.readyState === WebSocket.CONNECTING)
+        ) {
+          return;
+        }
+
+        const targetUrl = (
+          url ||
+          wsUrlInput.value ||
+          "ws://localhost:8080"
+        ).trim();
+        name = nameInput.value.trim();
+        localStorage.setItem("name", name);
+
+        setStatus("Connecting...", false);
+        ws = new WebSocket(targetUrl);
+
+        ws.onopen = () => {
+          setStatus("Connected", true);
+          ws.send(JSON.stringify({ event: "init", name }));
+        };
+
+        ws.onerror = () => {
+          setStatus("Error", false);
+          alert("An Error Occurred!");
+        };
+
+        ws.onclose = () => {
+          ws = null;
+          id = null;
+          renderSendersMenu([]);
+          setStatus("Disconnected", false);
+        };
+
+        ws.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+
+          if (data.event === "init") {
+            if (data.error) {
+              alert("Error in initialising connection, please try again!");
+            } else {
+              id = data.id;
+            }
+          }
+
+          if (data.event === "client-list") {
+            clientList = data.clients;
+            renderSendersMenu(clientList);
+          }
+
+          if (data.event === "message") {
+            historyReady.then(() =>
+              invoke("save_message", {
+                sender: data.from,
+                message: data.message,
+              })
+                .then((savedMessage) => {
+                  renderMessage(savedMessage);
+                  messages.scrollTop = messages.scrollHeight;
+                  input.value = "";
+                })
+                .catch((error) => {
+                  reportDatabaseError(error);
+                  renderMessage({
+                    sender: data.from,
+                    message: data.message,
+                    sent_at: new Date().toISOString(),
+                  });
+                  messages.scrollTop = messages.scrollHeight;
+                }),
+            );
+          }
+        };
+      }
+
+      connectBtn.addEventListener("click", () => {
+        connect(wsUrlInput.value);
+        closeOverlay();
+      });
+
+      disconnectBtn.addEventListener("click", () => {
+        if (ws) {
+          ws.close();
+        }
+      });
+
+      toggle.addEventListener("click", () => {
+        const isDark = box.getAttribute("data-theme") === "dark";
+        box.setAttribute("data-theme", isDark ? "light" : "dark");
+        toggle.textContent = isDark ? "Dark mode" : "Light mode";
+      });
+
+      function urlise(str) {
+        return str
+          .replace(/http(|s):(\\|\/){2}\S+/gi, '<a href="$&">$&</a>')
+          .replace(/[^@]+@\w+\.\w{2,6}/gi, '<a href="mailto:$&">$&</a>')
+          .replace(/^\+?[\d\s().-]{7,20}$/gi, '<a href="tel:$&">$&</a>');
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = input.value;
+        const selected = Array.from(
+          sendersMenu.querySelectorAll("input:checked"),
+        ).map((cb) => cb.value);
+
+        ws.send(
+          JSON.stringify({
+            event: "message",
+            message: text,
+            sendTo: selected,
+          }),
+        );
+      });
+    </script>
+  </body>
+</html>
