@@ -2,18 +2,29 @@ package com.text.sharer
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.webkit.WebView
 import org.json.JSONObject
 
 
 class MainActivity : TauriActivity() {
     private var webViewRef: WebView? = null
-    private var pendingSharedText: String? = null
+    private val pendingSharedTexts = mutableListOf<String>()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val retryShareDelivery = Runnable { flushPendingShares() }
+    private var checkingShareHandler = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleShareIntent(intent)
         WebView.setWebContentsDebuggingEnabled(true)
+    }
+
+    override fun onDestroy() {
+        mainHandler.removeCallbacks(retryShareDelivery)
+        webViewRef = null
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -25,29 +36,41 @@ class MainActivity : TauriActivity() {
     override fun onWebViewCreate(webView: WebView) {
         super.onWebViewCreate(webView)
         webViewRef = webView
-        // Flush any text received before the WebView finished initializing
-        pendingSharedText?.let { text ->
-            sendTextToWebView(text)
-            pendingSharedText = null
-        }
+        flushPendingShares()
     }
 
     private fun handleShareIntent(intent: Intent?) {
         if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
             val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
-            if (webViewRef != null) {
-                sendTextToWebView(sharedText)
-            } else {
-                pendingSharedText = sharedText
-            }
+            pendingSharedTexts.add(sharedText)
+            flushPendingShares()
         }
     }
 
-    private fun sendTextToWebView(text: String) {
+    private fun flushPendingShares() {
+        if (isFinishing || isDestroyed) return
+        val webView = webViewRef ?: return
+        if (checkingShareHandler || pendingSharedTexts.isEmpty()) return
+
+        checkingShareHandler = true
+        val text = pendingSharedTexts.first()
         val escapedText = JSONObject.quote(text)
-        val js = """window.dispatchEvent(Object.assign(new CustomEvent('share-text'), { text: $escapedText }));"""
-        webViewRef?.post {
-            webViewRef?.evaluateJavascript(js, null)
+        val js = """(function() {
+            if (window.__shareTextReady !== true) return false;
+            window.dispatchEvent(Object.assign(new CustomEvent('share-text'), { text: $escapedText }));
+            return true;
+        })()"""
+
+        webView.post {
+            webView.evaluateJavascript(js) { result ->
+                checkingShareHandler = false
+                if (result == "true") {
+                    pendingSharedTexts.removeAt(0)
+                    flushPendingShares()
+                } else if (!isFinishing && !isDestroyed) {
+                    mainHandler.postDelayed(retryShareDelivery, 100)
+                }
+            }
         }
     }
 }
