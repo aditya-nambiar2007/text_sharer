@@ -758,7 +758,6 @@
         ws = new WebSocket(targetUrl);
 
         ws.onopen = () => {
-          setStatus("Connected", true);
           ws.send(JSON.stringify({ event: "init", name }));
         };
 
@@ -783,6 +782,7 @@
             } else {
               id = data.id;
               alert("Connected!");
+              setStatus("Connected", true);
             }
           }
 
