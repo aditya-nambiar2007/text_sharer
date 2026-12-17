@@ -483,16 +483,21 @@
       // 2. Listen for shares while the app is already open
       window.addEventListener("share-text", (data) => {
         input.value = data.text;
-        if(ws?.readyState !== WebSocket.OPEN){
-          alert("No Connection Made!")
+        if (ws?.readyState !== WebSocket.OPEN) {
+          alert("No Connection Made!");
           return;
         }
-        if(clientList.length<2){
-          alert("Remember to select valid devices!")  
+        if (clientList.length < 2) {
+          alert("Remember to select valid devices!");
           return;
         }
-        const val = confirm("Do you want to Share the text :\n"+data.text+"\nTo: "+clientList.map(d=>d.name).concat(', '));
-        if(val)document.getElementById('sendMsg').click();
+        const val = confirm(
+          "Do you want to Share the text :\n" +
+            data.text +
+            "\nTo: " +
+            clientList.map((d) => d.name).concat(", "),
+        );
+        if (val) document.getElementById("sendMsg").click();
       });
 
       let id = null;
@@ -661,8 +666,7 @@
       async function copyText(text) {
         try {
           await navigator.clipboard.writeText(text);
-          alert("Copied Test Successfully!")
-
+          alert("Copied Test Successfully!");
         } catch (err) {
           alert("Failed to copy!");
         }
@@ -778,6 +782,7 @@
               alert("Error in initialising connection, please try again!");
             } else {
               id = data.id;
+              alert("Connected!");
             }
           }
 
