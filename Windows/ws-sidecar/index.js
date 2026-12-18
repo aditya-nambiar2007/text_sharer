@@ -26,7 +26,7 @@ async function confirm_ip(ws, ip, data){
         return 'y';
     }
     else{
-        return await rl.question(`Do you want to accept connection from ${data.name}? (y/n): `)
+        return await rl.question(`Do you want to accept connection from ${data.name}? (y/n): \n`)
     }
 }
 
