@@ -576,6 +576,15 @@
               WebSocket server URL
               <div class="url-row">
                 <input type="text" id="shareQrUrl" readonly="" />
+                <button
+                  class="copy-btn"
+                  id="refreshIpBtn"
+                  type="button"
+                  title="Refresh LAN IPv4"
+                  aria-label="Refresh LAN IPv4"
+                >
+                  ↻
+                </button>
                 <button class="copy-btn" id="copyQrUrlBtn" type="button">
                   Copy
                 </button>
@@ -772,6 +781,9 @@
       const shareQrCode = document.getElementById("shareQrCode");
       const shareQrUrl = document.getElementById("shareQrUrl");
       const copyQrUrlBtn = document.getElementById("copyQrUrlBtn");
+      document
+        .getElementById("refreshIpBtn")
+        .addEventListener("click", () => initializeLanAddress(true));
       const clientsCount = document.getElementById("clientsCount");
       const connectedClientsList = document.getElementById(
         "connectedClientsList",
@@ -906,9 +918,10 @@
         });
       }
 
-      async function initializeLanAddress() {
+      async function initializeLanAddress(force = false) {
         const existing = wsUrlInput.value.trim();
         if (
+          !force &&
           existing &&
           !existing.includes("localhost") &&
           !existing.includes("127.0.0.1")
@@ -921,7 +934,7 @@
           const url = `ws://${ip}:8080`;
           wsUrlInput.value = url;
           renderShareQr(url);
-        } else {
+        } else if (!existing) {
           wsUrlInput.value = "";
           renderShareQr("");
           shareQrUrl.value = "LAN IPv4 not detected — enter it above";
