@@ -647,6 +647,7 @@
           const checkbox = document.createElement("input");
           checkbox.type = "checkbox";
           checkbox.value = clientId;
+          checkbox.checked = true;
           checkbox.dataset.name = clientName;
           checkbox.addEventListener("change", updateButtonLabel);
 
