@@ -1,11 +1,9 @@
 mod sqlite;
 
 use rusqlite::Connection;
-use std::{
-    fs,
-    net::{IpAddr, UdpSocket},
-    sync::Mutex,
-};
+#[cfg(not(windows))]
+use std::net::UdpSocket;
+use std::{fs, net::IpAddr, sync::Mutex};
 use tauri::{Manager, State};
 
 #[tauri::command]
@@ -34,6 +32,25 @@ fn delete_message(id: i64, db: State<'_, Mutex<Connection>>) -> Result<(), Strin
     sqlite::delete_message(&conn, id).map_err(|error| error.to_string())
 }
 
+#[cfg(windows)]
+#[tauri::command]
+fn get_local_ipv4() -> Result<String, String> {
+    let adapters = ipconfig::get_adapters().map_err(|error| error.to_string())?;
+    adapters
+        .iter()
+        .filter(|adapter| {
+            adapter.if_type() == ipconfig::IfType::Ieee80211
+                && adapter.oper_status() == ipconfig::OperStatus::IfOperStatusUp
+        })
+        .flat_map(|adapter| adapter.ip_addresses())
+        .find_map(|address| match address {
+            IpAddr::V4(ip) if !ip.is_loopback() && !ip.is_unspecified() => Some(ip.to_string()),
+            _ => None,
+        })
+        .ok_or_else(|| "No active wireless LAN IPv4 interface was found".to_owned())
+}
+
+#[cfg(not(windows))]
 #[tauri::command]
 fn get_local_ipv4() -> Result<String, String> {
     let socket = UdpSocket::bind("0.0.0.0:0").map_err(|error| error.to_string())?;
