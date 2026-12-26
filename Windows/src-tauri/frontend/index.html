@@ -798,6 +798,7 @@
       const sendersMenu = document.getElementById("sendersMenu");
       const fileInput = document.getElementById("fileInput");
       const attachBtn = document.getElementById("attachBtn");
+      let pendingFile = null;
       const invoke = window.__TAURI__?.core?.invoke;
       if (!invoke)
         console.warn(
@@ -1177,6 +1178,7 @@
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+        alert(`Download started: ${file.name}`);
       }
 
       function renderFileMessage(data) {
@@ -1207,27 +1209,8 @@
       fileInput.addEventListener("change", () => {
         const file = fileInput.files?.[0];
         if (!file) return;
-        if (!ws || ws.readyState !== WebSocket.OPEN) {
-          alert("Connect to a server before sending a file.");
-          fileInput.value = "";
-          return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = () => {
-          ws.send(JSON.stringify({
-            event: "file_send",
-            file: {
-              name: file.name,
-              type: file.type,
-              size: file.size,
-              data: String(reader.result).split(",")[1],
-            },
-            sendTo: selectedRecipientIds(),
-          }));
-          fileInput.value = "";
-        };
-        reader.readAsDataURL(file);
+        pendingFile = file;
+        input.value = file.name;
       });
 
       const historyReady = invoke
@@ -1385,6 +1368,28 @@
         const text = input.value.trim();
         if (!ws || ws.readyState !== WebSocket.OPEN) {
           alert("Connect to a server before sending a message.");
+          return;
+        }
+        if (pendingFile) {
+          const file = pendingFile;
+          const reader = new FileReader();
+          reader.onload = () => {
+            ws.send(JSON.stringify({
+              event: "file_send",
+              file: {
+                name: file.name,
+                type: file.type,
+                size: file.size,
+                data: String(reader.result).split(",")[1],
+              },
+              sendTo: selectedRecipientIds(),
+            }));
+            pendingFile = null;
+            fileInput.value = "";
+            input.value = "";
+          };
+          reader.onerror = () => alert(`Could not read file: ${file.name}`);
+          reader.readAsDataURL(file);
           return;
         }
         if (!text) return;

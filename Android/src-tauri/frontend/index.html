@@ -507,6 +507,7 @@
       const sendersMenu = document.getElementById("sendersMenu");
       const fileInput = document.getElementById("fileInput");
       const attachBtn = document.getElementById("attachBtn");
+      let pendingFile = null;
       const invoke = window.__TAURI__.core.invoke;
 
       const chatTitleBtn = document.getElementById("chatTitleBtn");
@@ -800,6 +801,7 @@
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+        alert(`Download started: ${file.name}`);
       }
 
       function renderFileMessage(data) {
@@ -828,41 +830,15 @@
       attachBtn.addEventListener("click", () => fileInput.click());
 
       window.addEventListener("share-file", (event) => {
-        if (!ws || ws.readyState !== WebSocket.OPEN) {
-          alert("Connect to a server before sending a shared file.");
-          return;
-        }
-        ws.send(JSON.stringify({
-          event: "file_send",
-          file: event.file,
-          sendTo: selectedRecipientIds(),
-        }));
+        pendingFile = event.file;
+        input.value = event.file.name;
       });
 
       fileInput.addEventListener("change", () => {
         const file = fileInput.files?.[0];
         if (!file) return;
-        if (!ws || ws.readyState !== WebSocket.OPEN) {
-          alert("Connect to a server before sending a file.");
-          fileInput.value = "";
-          return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = () => {
-          ws.send(JSON.stringify({
-            event: "file_send",
-            file: {
-              name: file.name,
-              type: file.type,
-              size: file.size,
-              data: String(reader.result).split(",")[1],
-            },
-            sendTo: selectedRecipientIds(),
-          }));
-          fileInput.value = "";
-        };
-        reader.readAsDataURL(file);
+        pendingFile = file;
+        input.value = file.name;
       });
 
       const historyReady = invoke("get_messages")
@@ -981,7 +957,39 @@
 
       form.addEventListener("submit", (e) => {
         e.preventDefault();
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          alert("Connect to a server before sending.");
+          return;
+        }
+        if (pendingFile) {
+          const file = pendingFile;
+          const sendFile = (fileData) => {
+            ws.send(JSON.stringify({
+              event: "file_send",
+              file: fileData,
+              sendTo: selectedRecipientIds(),
+            }));
+            pendingFile = null;
+            fileInput.value = "";
+            input.value = "";
+          };
+          if (file instanceof File) {
+            const reader = new FileReader();
+            reader.onload = () => sendFile({
+              name: file.name,
+              type: file.type,
+              size: file.size,
+              data: String(reader.result).split(",")[1],
+            });
+            reader.onerror = () => alert(`Could not read file: ${file.name}`);
+            reader.readAsDataURL(file);
+          } else {
+            sendFile(file);
+          }
+          return;
+        }
         const text = input.value;
+        if (!text.trim()) return;
         const selected = Array.from(
           sendersMenu.querySelectorAll("input:checked"),
         ).map((cb) => cb.value);
