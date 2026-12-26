@@ -73,10 +73,28 @@ wss.on('connection', (ws, req) => {
                 });
             }
             if (data.event === 'message') {
+                data.sendTo = Array.isArray(data.sendTo) ? data.sendTo : [];
                 data.sendTo.push(id);
                 for (const sendTo of data.sendTo) {
                     if (clients[sendTo]) {
                         clients[sendTo].ws.send(JSON.stringify({ event: 'message', message: data.message, from: clients[id].name }));
+                    }
+                }
+            }
+            if (data.event === 'file_send') {
+                if (!data.file || !data.file.name || typeof data.file.data !== 'string') {
+                    ws.send(JSON.stringify({ event: 'error', message: 'Invalid file format' }));
+                    return;
+                }
+                data.sendTo = Array.isArray(data.sendTo) ? data.sendTo : [];
+                data.sendTo.push(id);
+                for (const sendTo of data.sendTo) {
+                    if (clients[sendTo]) {
+                        clients[sendTo].ws.send(JSON.stringify({
+                            event: 'file_send',
+                            file: data.file,
+                            from: clients[id].name
+                        }));
                     }
                 }
             }

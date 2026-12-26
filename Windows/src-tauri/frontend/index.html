@@ -448,6 +448,37 @@
         outline: none;
       }
 
+      .attach-btn {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+        padding: 0 !important;
+        border: 1px solid var(--border) !important;
+        border-radius: 10px;
+        background: var(--surface) !important;
+        color: var(--text) !important;
+        font-size: 20px;
+        line-height: 38px;
+        cursor: pointer;
+      }
+
+      .file-message {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 6px;
+      }
+
+      .file-message button {
+        align-self: flex-start;
+        border: none;
+        border-radius: 8px;
+        padding: 6px 10px;
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+      }
+
       .chat-input button[type="submit"] {
         padding: 10px 14px;
         border: none;
@@ -608,6 +639,14 @@
       <div class="chat-messages" id="messages"></div>
 
       <form class="chat-input" id="chatForm">
+        <input type="file" id="fileInput" hidden />
+        <button
+          type="button"
+          class="attach-btn"
+          id="attachBtn"
+          title="Send file"
+          aria-label="Send file"
+        >+</button>
         <div class="dropup-wrap">
           <button
             class="dropup-btn"
@@ -757,6 +796,8 @@
       const messages = document.getElementById("messages");
       const sendersBtn = document.getElementById("sendersBtn");
       const sendersMenu = document.getElementById("sendersMenu");
+      const fileInput = document.getElementById("fileInput");
+      const attachBtn = document.getElementById("attachBtn");
       const invoke = window.__TAURI__?.core?.invoke;
       if (!invoke)
         console.warn(
@@ -1115,6 +1156,80 @@
         setStatus(`Database error: ${error}`, false);
       }
 
+      function selectedRecipientIds() {
+        return Array.from(
+          sendersMenu.querySelectorAll("input:checked"),
+        ).map((checkbox) => checkbox.value);
+      }
+
+      function downloadFile(file) {
+        const binary = atob(file.data);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: file.type || "application/octet-stream" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = file.name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function renderFileMessage(data) {
+        const div = document.createElement("div");
+        div.className = "msg";
+
+        const name = document.createElement("div");
+        name.className = "name";
+        name.textContent = data.from;
+
+        const fileMessage = document.createElement("div");
+        fileMessage.className = "file-message";
+        fileMessage.textContent = `${data.file.name} (${data.file.size || 0} bytes)`;
+
+        const downloadBtn = document.createElement("button");
+        downloadBtn.type = "button";
+        downloadBtn.textContent = "Download";
+        downloadBtn.addEventListener("click", () => downloadFile(data.file));
+
+        fileMessage.appendChild(downloadBtn);
+        div.append(name, fileMessage);
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+      }
+
+      attachBtn.addEventListener("click", () => fileInput.click());
+
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          alert("Connect to a server before sending a file.");
+          fileInput.value = "";
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          ws.send(JSON.stringify({
+            event: "file_send",
+            file: {
+              name: file.name,
+              type: file.type,
+              size: file.size,
+              data: String(reader.result).split(",")[1],
+            },
+            sendTo: selectedRecipientIds(),
+          }));
+          fileInput.value = "";
+        };
+        reader.readAsDataURL(file);
+      });
+
       const historyReady = invoke
         ? invoke("get_messages")
             .then((history) => {
@@ -1232,6 +1347,10 @@
                   messages.scrollTop = messages.scrollHeight;
                 }),
             );
+          }
+
+          if (data.event === "file_send") {
+            renderFileMessage(data);
           }
         };
       }
