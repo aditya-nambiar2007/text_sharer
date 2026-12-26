@@ -684,6 +684,7 @@
       let serverChild = null;
       let serverStarting = false;
       let serverOutputBuffer = "";
+      let serverErrorBuffer = "";
       let localConnectionStarted = false;
 
       function setServerStatus(message, running = false) {
@@ -697,6 +698,7 @@
 
         serverStarting = true;
         serverOutputBuffer = "";
+        serverErrorBuffer = "";
         localConnectionStarted = false;
         setServerStatus("Starting...");
 
@@ -729,18 +731,26 @@
           });
 
           serverCommand.stderr.on("data", (line) => {
+            serverErrorBuffer = `${serverErrorBuffer}${String(line)}`.slice(-1000);
             console.error("[server]", line);
           });
 
           serverCommand.on("close", (data) => {
             console.log("[server] exited", data);
+            const portInUse = /EADDRINUSE|address already in use/i.test(
+              serverErrorBuffer,
+            );
             serverChild = null;
             serverCommand = null;
             serverStarting = false;
             localConnectionStarted = false;
-            setServerStatus(
-              data?.code == null ? "Stopped" : `Stopped (exit ${data.code})`,
-            );
+            setServerStatus(portInUse
+              ? "Port 8080 is already in use"
+              : data?.code == null ? "Stopped" : `Stopped (exit ${data.code})`);
+            if (portInUse) {
+              alert("Another server is already using port 8080. Stop it before starting this server.");
+            }
+            serverErrorBuffer = "";
           });
 
           serverCommand.on("error", (error) => {
@@ -1178,7 +1188,7 @@
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        alert(`Download started: ${file.name}`);
+        alert(`Download complete: ${file.name}`);
       }
 
       function renderFileMessage(data) {

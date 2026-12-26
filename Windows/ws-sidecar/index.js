@@ -73,8 +73,10 @@ wss.on('connection', (ws, req) => {
                 });
             }
             if (data.event === 'message') {
-                data.sendTo = Array.isArray(data.sendTo) ? data.sendTo : [];
-                data.sendTo.push(id);
+                data.sendTo = Array.isArray(data.sendTo) && data.sendTo.length
+                    ? data.sendTo
+                    : Object.keys(clients);
+                if (!data.sendTo.includes(id)) data.sendTo.push(id);
                 for (const sendTo of data.sendTo) {
                     if (clients[sendTo]) {
                         clients[sendTo].ws.send(JSON.stringify({ event: 'message', message: data.message, from: clients[id].name }));
@@ -86,8 +88,10 @@ wss.on('connection', (ws, req) => {
                     ws.send(JSON.stringify({ event: 'error', message: 'Invalid file format' }));
                     return;
                 }
-                data.sendTo = Array.isArray(data.sendTo) ? data.sendTo : [];
-                data.sendTo.push(id);
+                data.sendTo = Array.isArray(data.sendTo) && data.sendTo.length
+                    ? data.sendTo
+                    : Object.keys(clients);
+                if (!data.sendTo.includes(id)) data.sendTo.push(id);
                 for (const sendTo of data.sendTo) {
                     if (clients[sendTo]) {
                         clients[sendTo].ws.send(JSON.stringify({

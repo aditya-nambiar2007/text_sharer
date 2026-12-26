@@ -801,7 +801,7 @@
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        alert(`Download started: ${file.name}`);
+        alert(`Download complete: ${file.name}`);
       }
 
       function renderFileMessage(data) {
